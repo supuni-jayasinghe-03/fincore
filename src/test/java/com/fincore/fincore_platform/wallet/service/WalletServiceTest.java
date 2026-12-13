@@ -73,7 +73,7 @@ class WalletServiceTest {
         @DisplayName("should deposit and update balance")
         void shouldDeposit() {
             UUID walletId = UUID.randomUUID();
-            Wallet wallet = buildWallet(walletId, new BigDecimal("100000"), "USD");
+            Wallet wallet = buildWallet(walletId, new BigDecimal("10.0000"), "USD");
 
             when(walletRepository.findByExternalIdForUpdate(walletId))
                     .thenReturn(Optional.of(wallet));
@@ -81,14 +81,14 @@ class WalletServiceTest {
             when(walletRepository.save(any(Wallet.class))).thenReturn(wallet);
 
             MoneyRequest request = MoneyRequest.builder()
-                    .amount(new BigDecimal("50000"))
+                    .amount(new BigDecimal("5.0000"))
                     .description("Test deposit")
                     .build();
 
             WalletResponse response = walletService.deposit(walletId, request);
 
             assertThat(response.getBalance())
-                    .isEqualByComparingTo(new BigDecimal("150000"));
+                    .isEqualByComparingTo(new BigDecimal("15.0000"));
             verify(ledgerRepository).save(any());
         }
 
