@@ -5,6 +5,8 @@ import com.fincore.fincore_platform.payment.dto.PaymentRequest;
 import com.fincore.fincore_platform.payment.dto.PaymentResponse;
 import com.fincore.fincore_platform.payment.entity.PaymentStatus;
 import com.fincore.fincore_platform.payment.service.PaymentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,10 +24,14 @@ import static com.fincore.fincore_platform.common.constant.RequestMappingConstan
 @RestController
 @RequestMapping(PAYMENT_API)
 @RequiredArgsConstructor
+@Tag(name = "Payments", description = "Idempotent payment processing with outbox events")
 public class PaymentController {
 
     private final PaymentService paymentService;
 
+    @Operation(summary = "Process a payment",
+            description = "Idempotent — same idempotency key returns same result without reprocessing. " +
+                    "Returns 201 for new payments, 200 for idempotent replays.")
     @PostMapping
     public ResponseEntity<ApiResponse<PaymentResponse>> processPayment(
             @Valid @RequestBody PaymentRequest request) {
@@ -38,12 +44,15 @@ public class PaymentController {
         return ResponseEntity.status(status).body(ApiResponse.success(response));
     }
 
+    @Operation(summary = "Get payment by ID")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<PaymentResponse>> getPayment(@PathVariable UUID id) {
         PaymentResponse response = paymentService.getPayment(id);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @Operation(summary = "Look up payment by idempotency key",
+            description = "Useful for clients to check the result of a payment after a timeout")
     @GetMapping("/by-key/{idempotencyKey}")
     public ResponseEntity<ApiResponse<PaymentResponse>> getByIdempotencyKey(
             @PathVariable String idempotencyKey) {
@@ -51,6 +60,8 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
+    @Operation(summary = "List all payments for a wallet",
+            description = "Paginated, sorted by creation date descending")
     @GetMapping("/wallet/{walletId}")
     public ResponseEntity<ApiResponse<Page<PaymentResponse>>> getPaymentsByWallet(
             @PathVariable UUID walletId,
