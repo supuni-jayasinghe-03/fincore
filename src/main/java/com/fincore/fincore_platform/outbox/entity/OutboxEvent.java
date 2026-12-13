@@ -35,8 +35,9 @@ public class OutboxEvent {
     @Column(nullable = false, columnDefinition = "jsonb")
     private Map<String, Object> payload;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private OutboxEventStatus status;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -58,6 +59,6 @@ public class OutboxEvent {
 
     @PrePersist
     public void prePersist() {
-        if (status == null) status = "PENDING";
+        if (status == null) status = OutboxEventStatus.PENDING;
     }
 }
