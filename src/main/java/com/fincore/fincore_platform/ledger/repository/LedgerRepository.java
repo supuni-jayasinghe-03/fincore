@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,4 +21,14 @@ public interface LedgerRepository extends JpaRepository<LedgerEntry, Long> {
             "ORDER BY le.createdAt DESC")
     Page<LedgerEntry> findByWalletIdOrderByCreatedAtDesc(
             @Param("walletId") UUID walletId, Pageable pageable);
+
+    @Query(value = "SELECT COALESCE(" +
+            "SUM(CASE WHEN entry_type = 'CREDIT' THEN amount ELSE 0 END) - " +
+            "SUM(CASE WHEN entry_type = 'DEBIT' THEN amount ELSE 0 END) - " +
+            "0) FROM ledger_entries WHERE wallet_id = :walletId",
+            nativeQuery = true
+    )
+    BigDecimal calculateBalanceByWalletId(@Param("walletId") Long walletId);
+
+
 }

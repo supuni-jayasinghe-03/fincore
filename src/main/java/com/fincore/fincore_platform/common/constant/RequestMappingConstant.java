@@ -11,5 +11,6 @@ public class RequestMappingConstant {
     public static final String ACCOUNTS_API = API_V1 + "/accounts";
     public static final String WALLET_API = API_V1 + "/wallets";
     public static final String PAYMENT_API = API_V1 + "/payments";
+    public static final String RECONCILIATION_API = API_V1 + "/reconciliation";
 
 }
