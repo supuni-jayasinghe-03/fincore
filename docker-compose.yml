@@ -1,4 +1,5 @@
 services:
+  # PostgreSQL
   postgres:
     image: postgres:16-alpine
     container_name: fincore-db
@@ -10,9 +11,15 @@ services:
       - "5432:5432"
     volumes:
       - fincore-pgdate:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U fincore" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
+  # Kafka (KRaft mode)
   kafka:
-    image: confluentinc/cp-kafka:7.6.0
+    image: apache/kafka:3.8.1
     container_name: fincore-kafka
     ports:
       - "9092:9092"
@@ -27,7 +34,73 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-      CLUSTER_ID: "fincore-kafka-cluster-001"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qg
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 45s
+
+  # Payment Provider Simulator
+  payment-simulator:
+    build: ../payment-provider-simulator
+    container_name: payment-simulator
+    ports:
+      - "9090:9090"
+    environment:
+      FINCORE_WEBHOOK_URL: http://fincore-app:8080/api/v1/webhooks/payment
+    depends_on:
+      - fincore-app
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # FinCore Application
+  fincore-app:
+    build: .
+    container_name: fincore-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fincore
+      SPRING_DATASOURCE_USERNAME: fincore
+      SPRING_DATASOURCE_PASSWORD: fincore123
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      APP_PROVIDER_BASE_URL: http://payment-simulator:9090
+      JWT_SECRET: ${JWT_SECRET:-dGhpcyBpcyBhIHZlcnkgc2VjdXJlIHNlY3JldCBrZXkgZm9yIGRldmVsb3BtZW50IG9ubHk=}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # pgAdmin (optional — development only)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: fincore-pgadmin
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@fincore.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    depends_on:
+      - postgres
+    profiles:
+      - dev
+
 
 volumes:
   fincore-pgdate:
+  kafka_data:

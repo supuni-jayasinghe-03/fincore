@@ -1,5 +1,6 @@
 package com.fincore.fincore_platform.provider.client;
 
+import com.fincore.fincore_platform.common.metrics.PaymentMetrics;
 import com.fincore.fincore_platform.provider.dto.ProviderPaymentRequest;
 import com.fincore.fincore_platform.provider.dto.ProviderPaymentResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -17,18 +18,19 @@ import static com.fincore.fincore_platform.common.constant.RequestMappingConstan
 public class PaymentProviderClient {
 
     private final WebClient providerWebClient;
+    private final PaymentMetrics paymentMetrics;
 
     @CircuitBreaker(name = "paymentProvider", fallbackMethod = "processPaymentFallback")
     @Retry(name = "paymentProvider")
     public ProviderPaymentResponse processPayment(ProviderPaymentRequest request) {
         log.info("Calling payment provider for reference: {}", request.getReferenceId());
 
-        return providerWebClient.post()
+        return paymentMetrics.getProviderCallTimer().record(() -> providerWebClient.post()
                 .uri(PAYMENT_API)
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(ProviderPaymentResponse.class)
-                .block();
+                .block());
     }
 
     @CircuitBreaker(name = "paymentProvider", fallbackMethod = "getPaymentStatusFallback")

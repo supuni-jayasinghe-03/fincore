@@ -2,6 +2,7 @@ package com.fincore.fincore_platform.payment.service;
 
 import com.fincore.fincore_platform.common.exception.InvalidOperationException;
 import com.fincore.fincore_platform.common.exception.ResourceNotFoundException;
+import com.fincore.fincore_platform.common.metrics.PaymentMetrics;
 import com.fincore.fincore_platform.ledger.entity.EntryType;
 import com.fincore.fincore_platform.ledger.entity.LedgerEntry;
 import com.fincore.fincore_platform.ledger.repository.LedgerRepository;
@@ -36,6 +37,7 @@ public class PaymentService {
     private final WalletRepository walletRepository;
     private final LedgerRepository ledgerRepository;
     private final OutboxService outboxService;
+    private final PaymentMetrics paymentMetrics;
 
     @Transactional
     public PaymentResponse processPayment(PaymentRequest request) {
@@ -80,6 +82,7 @@ public class PaymentService {
                 .build();
 
         payment = paymentRepository.save(payment);
+        paymentMetrics.incrementPaymentsCreated();
 
         // 4. Execute payment
         try {
@@ -99,6 +102,7 @@ public class PaymentService {
             payment.setTransactionId(transactionId);
             payment.setCompletedAt(OffsetDateTime.now(Clock.systemUTC()));
             paymentRepository.save(payment);
+            paymentMetrics.incrementPaymentsCompleted();
 
             // 6. Write outbox event (same transaction
             Map<String, Object> eventPayload = buildEventPayload(payment);
@@ -120,6 +124,7 @@ public class PaymentService {
             payment.setFailureReason(e.getMessage());
             payment.setCompletedAt(OffsetDateTime.now(Clock.systemUTC()));
             paymentRepository.save(payment);
+            paymentMetrics.incrementPaymentsFailed();
 
             // Write failure event to outbox
             Map<String, Object> eventPayload = buildEventPayload(payment);

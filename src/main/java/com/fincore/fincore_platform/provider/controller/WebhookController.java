@@ -1,5 +1,6 @@
 package com.fincore.fincore_platform.provider.controller;
 
+import com.fincore.fincore_platform.common.metrics.PaymentMetrics;
 import com.fincore.fincore_platform.provider.dto.WebhookPayload;
 import com.fincore.fincore_platform.provider.service.ProviderPaymentService;
 import com.fincore.fincore_platform.provider.service.WebhookVerificationService;
@@ -24,6 +25,7 @@ public class WebhookController {
 
     private final WebhookVerificationService verificationService;
     private final ProviderPaymentService paymentService;
+    private final PaymentMetrics paymentMetrics;
 
     @Operation(summary = "Receive payment webhook from provider",
             description = "Verifies HMAC signature and processes payment status updates")
@@ -32,10 +34,12 @@ public class WebhookController {
             @RequestHeader(value = "X-Webhook-Signature", required = false) String signature,
             @RequestBody String rawPayload) {
         log.info("Webhook received");
+        paymentMetrics.incrementWebhooksReceived();
 
         // 1. Verification Signature
         if (!verificationService.verifySignature(rawPayload, signature)) {
             log.error("SECURITY: Webhook signature verification failed");
+            paymentMetrics.incrementWebhooksInvalid();
             return ResponseEntity.status(401)
                     .body(Map.of("Error", "Invalid signature"));
         }
