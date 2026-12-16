@@ -13,5 +13,6 @@ public class RequestMappingConstant {
     public static final String PAYMENT_API = API_V1 + "/payments";
     public static final String RECONCILIATION_API = API_V1 + "/reconciliation";
     public static final String AUTH_API = API_V1 + "/auth";
+    public static final String WEBHOOK_API = API_V1 + "webhooks";
 
 }

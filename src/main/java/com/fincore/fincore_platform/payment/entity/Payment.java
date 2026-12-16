@@ -51,6 +51,9 @@ public class Payment {
     @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
+    @Column(name = "provider_reference")
+    private String providerReference;
+
     @Column(name = "failure_reason", length = 500)
     private String failureReason;
 
